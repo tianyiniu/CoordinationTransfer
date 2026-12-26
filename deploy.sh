@@ -2,6 +2,7 @@
 # Serve one model with the vllm of the current environment.
 # GPT-OSS 120B and Gemma 4 31B have 62 to 65 GB of weights. On cards below 90 GB (H100 80 GB, A6000), each copy spans two
 # GPUs to leave room for the KV cache, so four H100s serve two copies. TP_SIZE overrides the GPUs per copy.
+# MODEL_PATH loads the weights from a folder that holds this model's config.json. MODEL_CACHE sets the download folder.
 set -euo pipefail
 model=${1:?Usage: bash deploy.sh MODEL GPU_IDS [MEMORY_FRACTION]}
 devices=${2:?Specify GPU IDs, e.g. 0 or 0,1}
@@ -41,10 +42,15 @@ if [[ ! $tp =~ ^(1|2|4|8)$ ]] || (( ${#ids[@]} % tp != 0 )); then
     echo "$name is set to use $tp GPU(s) per copy, which must be 1, 2, 4 or 8 and divide the ${#ids[@]} GPU(s) given. Set TP_SIZE to change it." >&2
     exit 2
 fi
+source=${MODEL_PATH:-$name}
+if [[ -n ${MODEL_PATH:-} ]]; then
+    [[ -f $MODEL_PATH/config.json ]] || { echo "No config.json in MODEL_PATH $MODEL_PATH" >&2; exit 2; }
+    options+=(--served-model-name "$name")  # the experiments ask for the model by this name
+fi
 if [[ -n ${MODEL_CACHE:-} ]]; then options+=(--download-dir "$MODEL_CACHE"); fi
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES="$devices"
-echo "$name on GPUs $devices: $((${#ids[@]} / tp)) copies with $tp GPU(s) each, port ${PORT:-$port}"
-exec vllm serve "$name" --host localhost --port "${PORT:-$port}" \
+echo "$name on GPUs $devices: $((${#ids[@]} / tp)) copies with $tp GPU(s) each, port ${PORT:-$port}, weights from $source"
+exec vllm serve "$source" --host localhost --port "${PORT:-$port}" \
     --max-model-len "$context" --tensor-parallel-size "$tp" --data-parallel-size "$((${#ids[@]} / tp))" \
     --enable-prefix-caching --reasoning-parser "$parser" \
     --structured-outputs-config '{"backend": "xgrammar", "disable_any_whitespace": true}' \

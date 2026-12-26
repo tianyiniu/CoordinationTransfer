@@ -43,7 +43,7 @@ Weights download from Hugging Face on first use.
 | `oss20` | `openai/gpt-oss-20b` | 7479 |
 | `oss120` | `openai/gpt-oss-120b` | 7480 |
 
-`luna` uses the remote API. Set `MODEL_CACHE` to reuse a local model download directory. A custom serving `PORT` needs a matching experiment port. By default, Qwen 27B spans the selected GPUs, and GPT-OSS 120B and Gemma 4 31B use two GPUs per replica on cards below 90 GB, such as the 80 GB H100. Other deployments default to one GPU per replica. Use `TP_SIZE` to override this.
+`luna` uses the remote API. Set `MODEL_PATH` to load the weights from a folder that holds the model's `config.json`, or `MODEL_CACHE` to choose the Hugging Face download directory. A custom serving `PORT` needs a matching experiment port. By default, Qwen 27B spans the selected GPUs, and GPT-OSS 120B and Gemma 4 31B use two GPUs per replica on cards below 90 GB, such as the 80 GB H100. Other deployments default to one GPU per replica. Use `TP_SIZE` to override this.
 
 ## Checking a deployed model
 
