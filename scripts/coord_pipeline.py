@@ -94,6 +94,10 @@ def test_result(target, baseline, skill):
     return f"{target.label} on 30 tasks x 3 repeats. Skill {mean(skill.values()):.1%}, baseline {mean(baseline.values()):.1%}"
 
 
+def baseline_result(target, scores):
+    return f"No finalist. {target.label} without a skill on {len(scores)} tasks x 3 repeats. {mean(scores.values()):.1%}"
+
+
 def hiddenbench(stage, folder, models):
     sys.path.insert(0, str(ROOT / "scripts/hiddenbench"))
     import hb
@@ -123,29 +127,32 @@ def hiddenbench(stage, folder, models):
     if stage == "discover":
         hp.jsave(folder / "splits.json", split)
     agent = models["agent"]
-    search = folder / "search" / agent.key
     if stage == "discover":
         hp.search(agent.key, agent, models["reflector"], operators)
-        return search_result(hp.jload(search / "state.json"))
+        return search_result(hp.jload(folder / "state.json"))
     if stage == "select":
         hp.select(agent.key, models["selection"])
-        return selection_result(hp.jload(search / "select.json"))
+        return selection_result(hp.jload(folder / "selection.json"))
 
     target = models[stage]
+    keys = hp.keys(split["test"], hp.TEST_REPS)
     if ZERO:
         winner, rules = zero["finalist"], zero["rules"]
     else:
-        selected = hp.jload(search / "select.json")
+        selected = hp.jload(folder / "selection.json")
         winner = selected["finalist"]
         if not winner:
-            hp.jsave(dest / "test.json", dict(finalist=None, target=target.name))
-            return "Skipped transfer. No finalist."
+            result = dict(status="no finalist", finalist=None, target=target.name)
+            if stage == "transfer":
+                scores = hp.per_task(hb.run_batch(target.key, "hidden", hp.ROUNDS, "", keys, model=target))
+                result.update(per_task=dict(baseline=scores), accuracy=dict(baseline=mean(scores.values())))
+            hp.jsave(dest / "test.json", result)
+            return baseline_result(target, scores) if stage == "transfer" else "Skipped transfer. No finalist."
         candidate = selected["results"][winner]
         rules = candidate["rules"]
-        if candidate["gain"] <= 0 or hp.jload(search / "state.json")["cands"][winner]["rules"] != rules:
+        if candidate["gain"] <= 0 or hp.jload(folder / "discovery.json")["cands"][winner]["rules"] != rules:
             raise RuntimeError("Inconsistent selection")
     result = dict(finalist=winner, target=target.name, rules=rules)
-    keys = hp.keys(split["test"], hp.TEST_REPS)
     arms = {}
     for label, text in [("baseline", ""), ("skill", hp.render(rules))]:
         hp.check_budget(hp.HARD_CAP)
@@ -197,7 +204,15 @@ async def agentsnet(stage, task, folder, models):
         await exp.transfer(teams=[agent.key], selection_dir=folder)
     results = an.read(dest / "test.json")
     if not results.get("finalist"):
-        return "Skipped transfer. No finalist."
+        if stage == "final":
+            return "Skipped transfer. No finalist."
+        keys = exp.keys("test")
+        scores, eps = await exp.evaluate([], keys, 3)
+        results[agent.key] = dict(
+            diagnostics=dict(baseline=an.diagnostics(eps, keys, 3)), per_graph=dict(baseline=scores)
+        )
+        an.save(dest / "test.json", results)
+        return baseline_result(agent, scores)
     return test_result(agent, **results[agent.key]["per_graph"])
 
 
@@ -253,7 +268,23 @@ def games(stage, task, folder, models):
         return selection_result(exp.select())
     result = exp.test_skill(zero) if ZERO else exp.transfer()
     if not result["finalist"]:
-        return "Skipped transfer. No finalist."
+        if stage == "final":
+            return "Skipped transfer. No finalist."
+        if "metrics" not in result:
+            rows = exp.evaluate([], "test")
+            result["metrics"] = {}
+            for m in exp.metrics:
+                scores = gs.by_task(rows, m)
+                result["metrics"][m] = dict(
+                    per_task=dict(baseline=scores), tasks=len(scores), baseline=mean(scores.values())
+                )
+            gs.save(dest / "test.json", result)
+        scores = result["metrics"][exp.primary]
+        unit = "HLE baseline {:.2f}/25" if task == "hanabi" else "Gated baseline {:.3f} (0-2)"
+        return (
+            f"No finalist. {model.label} without a skill on {scores['tasks']} tasks x {result['repeats']} repeats. "
+            + unit.format(scores["baseline"])
+        )
     scores = result["metrics"][exp.primary]
     summary = f"{model.label} on {scores['tasks']} tasks x {result['repeats']} repeats. "
     if task == "hanabi":

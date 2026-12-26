@@ -168,9 +168,7 @@ def propose(arm, rules, eps, it, reflector=None, operator="local"):
         max_words=MAX_WORDS,
         max_rules=MAX_RULES,
     )
-    calls = hb.RUNS / "reflector" / arm / "calls"
-    calls.mkdir(parents=True, exist_ok=True)
-    path = calls / f"it{it}.json"
+    path = OUT / f"edit_{it}.json"
     identity = dict(operator=operator, model=reflector.name, port=reflector.port)
 
     def request(prompt):
@@ -184,8 +182,11 @@ def propose(arm, rules, eps, it, reflector=None, operator="local"):
                 response_format={"type": "json_object"},
             )
         usage = r.usage.model_dump() if r.usage else {}
-        with open(calls / f"it{it}.jsonl", "a") as f:
-            f.write(json.dumps({"model": reflector.key, "usage": usage}) + "\n")
+        if not reflector.local:  # counted by hb.cost
+            calls = hb.RUNS / "reflector" / arm / "calls"
+            calls.mkdir(parents=True, exist_ok=True)
+            with open(calls / f"it{it}.jsonl", "a") as f:
+                f.write(json.dumps({"model": reflector.key, "usage": usage}) + "\n")
         return dict(
             raw=r.choices[0].message.content,
             finish=r.choices[0].finish_reason,
@@ -218,7 +219,7 @@ def propose(arm, rules, eps, it, reflector=None, operator="local"):
 def search(arm, model, reflector, operators):
     S = splits()
     team = arm
-    sp = OUT / "search" / arm / "state.json"
+    sp = OUT / "state.json"
     st = jload(sp, {"cands": {}, "iters": []})
     K = keys(S["search"], SEARCH_REPS)
 
@@ -297,6 +298,8 @@ def search(arm, model, reflector, operators):
         st["iters"].append(rec)
         jsave(sp, st)
         log(f"iter {it} {operator} parent {parent} -> {rec['result']} | {json.dumps(edit)[:200]}", arm)
+    if len(st["iters"]) == len(operators):
+        jsave(OUT / "discovery.json", st)
     log(f"SEARCH DONE iters={len(st['iters'])} cands={len(st['cands'])} spend=${hb.cost():.2f}", arm)
 
 
@@ -304,7 +307,7 @@ def search(arm, model, reflector, operators):
 def select(arm, model=None):
     team = model.key if model else arm
     S = splits()
-    st = jload(OUT / "search" / arm / "state.json")
+    st = jload(OUT / "discovery.json")
     if not st or len(st["iters"]) != MAX_ITERS:
         raise RuntimeError("Finish discovery before selection")
     ranked = sorted((c for c in st["cands"] if c != "c0"), key=lambda c: (-st["cands"][c]["mean"], int(c[1:])))[
@@ -329,9 +332,6 @@ def select(arm, model=None):
     pos = [c for c in out["results"] if out["results"][c]["gain"] > 0]
     if pos:
         out["finalist"] = max(pos, key=lambda c: (out["results"][c]["gain"], -int(c[1:])))
-        (OUT / "finalists").mkdir(exist_ok=True)
-        (OUT / "finalists" / f"{arm}_{out['finalist']}.md").write_text(
-            render(out["results"][out["finalist"]]["rules"])
-        )
-    jsave(OUT / "search" / arm / "select.json", out)
+        (OUT / "finalist.md").write_text(render(out["results"][out["finalist"]]["rules"]))
+    jsave(OUT / "selection.json", out)
     log(f"SELECT DONE finalist={out['finalist']}", arm)

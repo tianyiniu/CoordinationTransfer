@@ -80,7 +80,7 @@ bash run.sh zero-shot
 
 Set `COORD_DEFAULT` to any local key above. Override individual stages with `AGENT_MODEL`, `REFLECTOR_MODEL`, `SELECTION_MODEL`, `TRANSFER_MODEL`, `FINAL_MODEL` and their corresponding `*_PORT` settings. The first transfer target defaults to the agent. `FINAL_PASS=1` adds a second target, by default the paid Luna API, on every selected task. Limit concurrency with `HB_MAX_WORKERS`, `AN_WORKERS`, `CALBENCH_WORKERS` and `HANABI_WORKERS`.
 
-Search uses 15 attempts, two repeats per search instance and strict improvement on the full search split. The best three candidates compete against a blank skill on dev with four repeats. Only a positive dev gain advances to testing. Zero-shot uses three search examples, no trajectories and no dev selection. Hanabi examples show the starting player's view. Both methods test the frozen skill and blank control with three repeats per held-out instance.
+Search uses 15 attempts, two repeats per search instance and strict improvement on the full search split. The best three candidates compete against a blank skill on dev with four repeats. Only a positive dev gain advances to testing. If no candidate has one, only the no-skill test is run, and `finalist` in `test.json` is null. Zero-shot uses three search examples, no trajectories and no dev selection. Hanabi examples show the starting player's view. Both methods test the frozen skill and blank control with three repeats per held-out instance.
 
 | Task | Rules × words per rule | Minibatch | Discovery score | Selection and test score |
 |---|---:|---:|---|---|
