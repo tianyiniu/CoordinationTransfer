@@ -1,10 +1,9 @@
-# One Python 3.12 environment for all six tasks and both methods. setup.sh installs it.
-# Imported directly: openai langchain langchain-core langchain-openai langgraph networkx regex pydantic json-repair ortools cffi pyyaml
+# Packages for all six tasks and both methods, for Python 3.12 or newer. Compatible with vLLM 0.35.0. Install with setup.sh.
+# Imported directly: openai langchain langchain-core langchain-openai langgraph networkx regex pydantic json-repair ortools pyyaml
 absl-py==2.5.1
 annotated-types==0.8.0
 anyio==4.16.0
 certifi==2026.11.20
-cffi==2.1.1
 charset-normalizer==3.5.3
 distro==1.9.0
 h11==0.16.0
@@ -29,7 +28,7 @@ langgraph-sdk==0.3.15
 langsmith==0.18.3
 meteorjson==3.13.0
 networkx==3.6.1
-numpy==2.5.5
+numpy==2.3.5
 openai==2.54.0
 orjson==3.13.0
 ormsgpack==1.13.1
@@ -37,7 +36,6 @@ ortools==9.15.6755
 packaging==25.0
 pandas==3.1.2
 protobuf==6.33.6
-pycparser==3.12
 pydantic==2.13.3
 pydantic-core==2.46.3
 python-dateutil==4.0.0

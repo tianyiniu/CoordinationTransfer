@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Install the environment shared by all tasks into .venv and compile the Hanabi engine. Uses uv if present, else pip.
+# Install the experiment packages into the current Python environment.
 set -euo pipefail
 cd "$(dirname "$0")"
-source scripts/venv.sh
-make_venv .venv
-"${install[@]}" -r requirements.txt
-hle=external/hanabi/hanabi_learning_environment
-"${CXX:-g++}" -O2 -std=c++11 -fPIC -shared -I"$hle/hanabi_lib" "$hle"/{pyhanabi.cc,hanabi_lib/*.cc} -o "$hle/libpyhanabi.so"
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' ||
+    { echo "Python 3.12 or newer is needed. The active one is $(python3 --version) at $(command -v python3)." >&2; exit 1; }
+python3 -m pip install -r requirements.txt

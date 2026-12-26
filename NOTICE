@@ -15,7 +15,7 @@ CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
 
 Hanabi Learning Environment
 https://github.com/google-deepmind/hanabi-learning-environment/tree/54e79594f4b6fb40ebb3004289c6db0e34a8b5fb
-Copyright 2018 Google LLC. Apache 2.0. The Python bindings are trimmed for local builds.
+Copyright 2018 Google LLC. Apache 2.0. The game rules were rewritten in Python in external/hanabi/engine.py.
 
 Hanabi Sherlock scaffold and parser
 https://github.com/VinayBhagavath/hanabi-structured-memory/tree/afc48bcd43c8195603111ce1f9184dfb7beca413

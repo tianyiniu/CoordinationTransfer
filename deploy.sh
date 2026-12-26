@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Run in the serving environment, separately from the benchmark clients.
+# Serve one model with the vllm of the current environment.
+# GPT-OSS 120B and Gemma 4 31B have 62 to 65 GB of weights. On cards below 90 GB (H100 80 GB, A6000), each copy spans two
+# GPUs to leave room for the KV cache, so four H100s serve two copies. TP_SIZE overrides the GPUs per copy.
 set -euo pipefail
 model=${1:?Usage: bash deploy.sh MODEL GPU_IDS [MEMORY_FRACTION]}
 devices=${2:?Specify GPU IDs, e.g. 0 or 0,1}
@@ -32,15 +34,16 @@ kv=(--kv-cache-dtype fp8)
 while IFS=', ' read -r cap mib; do
     [[ $cap =~ ^[0-9]+\.[0-9]$ && $mib =~ ^[0-9]+$ ]] || { echo 'Cannot determine GPU specs.' >&2; exit 1; }
     if (( ${cap/./} < 89 )); then kv=(); fi
-    if [[ $key == oss120 ]] && (( mib < 75000 )); then tp=2; fi
+    if [[ $key == oss120 || $key == g31 ]] && (( mib < 90000 )); then tp=2; fi
 done <<< "$gpu_info"
 tp=${TP_SIZE:-$tp}
 if [[ ! $tp =~ ^(1|2|4|8)$ ]] || (( ${#ids[@]} % tp != 0 )); then
-    echo 'TP_SIZE must be 1, 2, 4 or 8 and divide the GPU count.' >&2
+    echo "$name is set to use $tp GPU(s) per copy, which must be 1, 2, 4 or 8 and divide the ${#ids[@]} GPU(s) given. Set TP_SIZE to change it." >&2
     exit 2
 fi
 if [[ -n ${MODEL_CACHE:-} ]]; then options+=(--download-dir "$MODEL_CACHE"); fi
 export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True CUDA_VISIBLE_DEVICES="$devices"
+echo "$name on GPUs $devices: $((${#ids[@]} / tp)) copies with $tp GPU(s) each, port ${PORT:-$port}"
 exec vllm serve "$name" --host localhost --port "${PORT:-$port}" \
     --max-model-len "$context" --tensor-parallel-size "$tp" --data-parallel-size "$((${#ids[@]} / tp))" \
     --enable-prefix-caching --reasoning-parser "$parser" \

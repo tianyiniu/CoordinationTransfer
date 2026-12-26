@@ -5,9 +5,9 @@
 # --check validates the setup without a server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export COORD_DEFAULT=g31 FINAL_PASS=0 CT_HISTORY="$PWD/run_g31_search_history.log"
+export COORD_DEFAULT=g31 FINAL_PASS=0 CT_HISTORY="${CT_HISTORY:-$PWD/run_g31_search_history.log}"
 export HB_MAX_WORKERS="${HB_MAX_WORKERS:-16}" AN_WORKERS="${AN_WORKERS:-4}"
 export CALBENCH_WORKERS="${CALBENCH_WORKERS:-8}" HANABI_WORKERS="${HANABI_WORKERS:-16}"
 # These would switch single stages or tasks away from the defaults above.
-unset {AGENT,REFLECTOR,SELECTION,TRANSFER,FINAL}_MODEL GAME_FINAL SEARCH_TASKS SKILLOPT_TASKS SEARCH_OUT SKILLOPT_OUT
+unset {AGENT,REFLECTOR,SELECTION,TRANSFER,FINAL}_MODEL SEARCH_TASKS SKILLOPT_TASKS SEARCH_OUT SKILLOPT_OUT
 exec bash run.sh search "$@"

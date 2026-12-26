@@ -149,24 +149,21 @@ def hint_knowledge_str(ck_entry: dict) -> str:
     return f"{c} {r}"
 
 
-def plausible(pyh, hand_idx: int, pos: int) -> tuple[list[str], list[int]]:
-    ck = pyh.card_knowledge()[hand_idx][pos]
-    cols = [COLOR_WORD[COLORS[i]] for i in range(5) if ck.color_plausible(i)]
-    ranks = [i + 1 for i in range(5) if ck.rank_plausible(i)]
-    return cols, ranks
+def plausible(po: dict, hand_idx: int, pos: int) -> tuple[list[str], list[int]]:
+    known = po["card_knowledge"][hand_idx][pos]
+    return [COLOR_WORD[c] for c in known["possible_colors"]], [r + 1 for r in known["possible_ranks"]]
 
 
 # ---------------------------------------------------------------- scaffolds
 def sherlock(po: dict, ordered: list[dict], abs_player: int, memory=None) -> list[dict]:
     """Single long user message, per Appendix J.2. The engine supplies the belief state."""
     n = po["num_players"]
-    pyh = po["pyhanabi"]
     fw = po["fireworks"]
 
     own_lines = []
     for pos in range(len(po["card_knowledge"][0])):
         k = po["card_knowledge"][0][pos]
-        cols, ranks = plausible(pyh, 0, pos)
+        cols, ranks = plausible(po, 0, pos)
         col_c = k.get("color")
         rank_c = k.get("rank")
         known = f"{col_c if col_c else 'X'}{rank_c + 1 if rank_c is not None else 'X'}"
@@ -189,7 +186,7 @@ def sherlock(po: dict, ordered: list[dict], abs_player: int, memory=None) -> lis
     for off in range(1, n):
         other_lines.append(f"Player +{off}'s hand:")
         for pos, c in enumerate(po["observed_hands"][off]):
-            cols, ranks = plausible(pyh, off, pos)
+            cols, ranks = plausible(po, off, pos)
             other_lines.append(
                 f"- A card: You can see the card: '{card_short(c)}', "
                 f"This player knows it could be any of these colors: {', '.join(cols)} "

@@ -47,9 +47,9 @@ def by_task(rows):
 if os.getenv("SKILLOPT_TASKS"):
     BATCHES = {bench: BATCHES[bench] for bench in os.environ["SKILLOPT_TASKS"].split()}
 GAMES = ("calbench", "hanabi")
-# Tasks with a paid Luna test after the local one.
+# Tasks with a paid Luna test after the local one, only with FINAL_PASS=1.
 FINAL_TASKS = ("hiddenbench", "matching") if os.getenv("MATCHING_FINAL", "1") == "1" else ("hiddenbench",)
-if os.getenv("FINAL_PASS") == "0":
+if os.getenv("FINAL_PASS") != "1":
     FINAL_TASKS = ()
 FINAL_TASKS = tuple(bench for bench in FINAL_TASKS if bench in BATCHES)
 MODELS = plan(include_final=bool(FINAL_TASKS))

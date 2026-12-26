@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "external/hanabi"))
-from hanabi_learning_environment import rl_env, pyhanabi  # noqa: E402
+import engine  # noqa: E402
 from scaffolds import sherlock, order_moves  # noqa: E402
 from agent import parse_details  # noqa: E402
 
@@ -25,17 +25,7 @@ def luna_usd(usage):
 
 
 def make_env(players, seed):
-    return rl_env.HanabiEnv(
-        config={
-            "colors": 5,
-            "ranks": 5,
-            "players": players,
-            "max_information_tokens": 8,
-            "max_life_tokens": 3,
-            "observation_type": pyhanabi.AgentObservationType.CARD_KNOWLEDGE.value,
-            "seed": seed,
-        }
-    )
+    return engine.HanabiEnv(players, seed)
 
 
 def build_messages(po, ordered, cur, context, skill):

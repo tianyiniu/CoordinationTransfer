@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # One chain of stages per task. Rerun the same command to resume.
+# No Luna calls by default. FINAL_PASS=1 adds a paid Luna test for every selected task.
 # HiddenBench and the AgentsNet tasks start together. CalBench starts when HiddenBench has ended (Luna test included),
 # Hanabi when two AgentsNet tasks have ended. A failed task counts as ended. A task waits only for selected ones.
 # Events are appended to CT_HISTORY, by default <name of this script>_history.log in this directory.
+# CT_PART=1 leaves out the completion line, for launchers that run more afterwards.
 set -euo pipefail
 cd "$(dirname "$0")"
 export CT_HISTORY="${CT_HISTORY:-$PWD/$(basename "$0" .sh)_history.log}"
@@ -12,10 +14,9 @@ case ${1:-} in
 esac
 export COORD_DEFAULT="${COORD_DEFAULT:-q9}"
 export SEARCH_OUT="${SEARCH_OUT:-outputs/$CT_METHOD/$COORD_DEFAULT}"
-py=.venv/bin/python
-[[ -x $py ]] || { echo "Run setup.sh first." >&2; exit 1; }
 export HB_MAX_WORKERS="${HB_MAX_WORKERS:-48}" AN_WORKERS="${AN_WORKERS:-16}"
-export HB_THINK=0
+export HB_THINK=0 FINAL_PASS="${FINAL_PASS:-0}"
+[[ $FINAL_PASS == [01] ]] || { echo 'FINAL_PASS must be 0 or 1.' >&2; exit 2; }
 unset SKILLOPT_SCALED OPENAI_BASE_URL OPENAI_API_BASE
 export NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1
 for n in "$HB_MAX_WORKERS" "$AN_WORKERS"; do
@@ -29,33 +30,20 @@ esac
 read -r -a tasks <<< "${SEARCH_TASKS:-hiddenbench matching coloring vertex_cover calbench hanabi}"
 ((${#tasks[@]})) || { echo 'SEARCH_TASKS is empty.' >&2; exit 2; }
 final_args=()
-declare -A seen=() with_final=()
+declare -A seen=()
 for task in "${tasks[@]}"; do
     [[ ! ${seen[$task]+set} ]] || { echo "Repeated task: $task" >&2; exit 2; }
     seen[$task]=1
     case $task in
-        hiddenbench|matching) with_final[$task]=1 ;;
-        calbench|hanabi)
-            case ${GAME_FINAL:-0} in
-                1) with_final[$task]=1 ;;
-                0) ;;
-                *) echo 'GAME_FINAL must be 0 or 1.' >&2; exit 2 ;;
-            esac ;;
-        coloring|vertex_cover) ;;
+        hiddenbench|matching|coloring|vertex_cover|calbench|hanabi) ;;
         *) echo "Unknown task: $task" >&2; exit 2 ;;
     esac
-    case ${FINAL_PASS:-default} in
-        default) ;;
-        0) unset 'with_final[$task]' ;;
-        1) with_final[$task]=1 ;;
-        *) echo 'FINAL_PASS must be 0 or 1.' >&2; exit 2 ;;
-    esac
-    if [[ ${with_final[$task]+set} ]]; then final_args=(--with-final); fi
 done
+if [[ $FINAL_PASS == 1 ]]; then final_args=(--with-final); fi
 driver() {
-    "$py" -Bu scripts/coord_pipeline.py "$1" "$2"
+    python3 -Bu scripts/coord_pipeline.py "$1" "$2"
 }
-"$py" -B scripts/model_registry.py "$mode" "${final_args[@]}"
+python3 -B scripts/model_registry.py "$mode" "${final_args[@]}"
 for task in "${tasks[@]}"; do driver check "$task"; done
 if [[ $mode == --check ]]; then exit 0; fi
 
@@ -83,7 +71,7 @@ chain() {
     stage discover "$task" || return
     if [[ $CT_METHOD == search ]]; then stage select "$task" || return; fi
     stage transfer "$task" || return
-    if [[ ${with_final[$task]+set} ]]; then stage final "$task" || return; fi
+    if [[ $FINAL_PASS == 1 ]]; then stage final "$task" || return; fi
 }
 declare -A waiting=() task_of=()
 failed=() hb_left=0 an_left=0 an_ended=0
@@ -124,4 +112,4 @@ echo "Test scores saved in $SEARCH_OUT/<task>/test.json"
 if ((${#final_args[@]})); then
     echo "Final transfer scores saved in $SEARCH_OUT/<task>/final/test.json"
 fi
-echo "——— ALL EXPERIMENTS COMPLETE ———" >> "$CT_HISTORY"
+[[ ${CT_PART:-0} == 1 ]] || echo "——— ALL EXPERIMENTS COMPLETE ———" >> "$CT_HISTORY"

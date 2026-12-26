@@ -29,7 +29,7 @@ RULE = "Share the information that only you have before the group settles on a d
 
 
 def setup(family, description, with_tasks=False):
-    """Parse the flags, switch to the project environment and check that the model is being served."""
+    """Parse the flags and check that the packages are installed and the model is being served."""
     sizes = FAMILIES[family]
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
@@ -44,13 +44,10 @@ def setup(family, description, with_tasks=False):
         parser.add_argument("--tasks", nargs="+", choices=CALLS, default=list(CALLS), help="default: all six")
     args = parser.parse_args()
 
-    env = ROOT / ".venv"
-    if Path(sys.prefix).resolve() != env.resolve():
-        python = str(env / "bin/python")
-        if not os.path.exists(python):
-            sys.exit("The project environment is missing. Run first: bash setup.sh")
-        os.execv(python, [python, "-B", *sys.argv])
-
+    try:
+        import openai  # noqa: F401
+    except ImportError:
+        sys.exit(f"The packages are not installed for {sys.executable}. Run first: bash setup.sh")
     from model_registry import resolve
 
     model = resolve(sizes[args.model], args.port)

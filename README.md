@@ -6,10 +6,7 @@ The fixed instances and splits live in `data/`. The benchmark engines and SkillO
 
 ## Setup
 
-Requires Linux, Bash 5.1+, g++, curl, flock and one of:
-
-- [uv](https://docs.astral.sh/uv/), which downloads Python 3.12 if needed.
-- Python 3.12 or newer with `venv` and pip. The setup scripts use `python3.12` when uv is missing. Set `PYTHON` for another path, e.g. `PYTHON=python3 bash setup.sh`. On Debian and Ubuntu, `venv` may need `apt install python3.12-venv`.
+Requires Linux, Bash 5.1+, flock, and Python 3.12 or newer with pip. Every script installs into and runs with the Python environment that is active when you call it (`python3` on your `PATH`). Activate the one you want to use first.
 
 ```bash
 bash setup.sh
@@ -18,17 +15,16 @@ bash run.sh zero-shot --check
 bash skillopt.sh --check
 ```
 
-`setup.sh` installs the pinned packages in `requirements.txt` into `.venv`, which all tasks share, and compiles the Hanabi engine. The checks validate the data, splits and settings without a model server or API key.
+`setup.sh` installs the pinned packages in `requirements.txt`, which may replace versions already in the environment. The checks validate the data, splits and settings without a model server or API key.
 
-For the Luna tests, put `OPENAI_API_KEY=...` in `.env` in this directory. Git ignores that file.
+No script calls Luna by default. For the optional Luna tests, put `OPENAI_API_KEY=...` in `.env` in this directory. Git ignores that file.
 
 ## Serving
 
-Models are served with vLLM on the same machine as the experiments. vLLM has its own environment, `.venv-vllm`. `setup_vllm.sh` targets CUDA 13 and was used on RTX A6000 (48 GB) and RTX PRO 6000 Blackwell GPUs. On other hardware, install vLLM 0.35.0 any way you like and run `deploy.sh` with it active.
+Models are served with vLLM on the same machine as the experiments. `setup_vllm.sh` installs it into the same environment. It targets CUDA 13 (`nvidia-smi` must show CUDA 13.0 or newer) and includes kernels for RTX A6000, H100 and RTX PRO 6000 Blackwell GPUs. On other hardware, install vLLM 0.35.0 any way you like.
 
 ```bash
 bash setup_vllm.sh
-source .venv-vllm/bin/activate
 bash deploy.sh q9 0,1 0.90    # Qwen 9B on GPUs 0 and 1. Leave it running and use a second terminal.
 ```
 
@@ -47,14 +43,14 @@ Weights download from Hugging Face on first use.
 | `oss20` | `openai/gpt-oss-20b` | 7479 |
 | `oss120` | `openai/gpt-oss-120b` | 7480 |
 
-`luna` uses the remote API. Set `MODEL_CACHE` to reuse a local model download directory. A custom serving `PORT` needs a matching experiment port. By default, Qwen 27B spans the selected GPUs and GPT-OSS 120B uses two GPUs per replica on 48 GB cards. Other deployments default to one GPU per replica. Use `TP_SIZE` to override this.
+`luna` uses the remote API. Set `MODEL_CACHE` to reuse a local model download directory. A custom serving `PORT` needs a matching experiment port. By default, Qwen 27B spans the selected GPUs, and GPT-OSS 120B and Gemma 4 31B use two GPUs per replica on cards below 90 GB, such as the 80 GB H100. Other deployments default to one GPU per replica. Use `TP_SIZE` to override this.
 
 ## Checking a deployed model
 
 `env_tests/` has two scripts per model family. Each run checks only the model named by `--model`. For example, with GPT-OSS 120B:
 
 ```bash
-bash deploy.sh oss120 0,1                                # terminal 1, wait until the server is ready
+bash deploy.sh oss120 0,1,2,3                            # terminal 1, wait until the server is ready
 python3 env_tests/gpt_check_simple.py --model 120b       # terminal 2
 python3 env_tests/gpt_check_tasks.py --model 120b
 ```
@@ -71,18 +67,18 @@ The task check runs one episode of each task concurrently and displays progress,
 
 ## Experiments
 
-**By default, search and zero-shot run all six tasks and a paid Luna pass on HiddenBench and matching.** HiddenBench and the AgentsNet tasks start together. CalBench starts when HiddenBench ends and Hanabi when two AgentsNet tasks end. `skillopt.sh` uses the same order. Every finished or failed stage is appended to `<script>_history.log` in this directory, e.g. `run_history.log`. When all experiments have succeeded, its last line is `——— ALL EXPERIMENTS COMPLETE ———`. The following examples run locally.
+By default, search and zero-shot run all six tasks on the local model, without Luna. HiddenBench and the AgentsNet tasks start together. CalBench starts when HiddenBench ends and Hanabi when two AgentsNet tasks end. `skillopt.sh` uses the same order. Every finished or failed stage is appended to `<script>_history.log` in this directory, e.g. `run_history.log`. When all experiments have succeeded, its last line is `——— ALL EXPERIMENTS COMPLETE ———`.
 
 ```bash
-FINAL_PASS=0 bash run.sh search                      # All six tasks, Qwen 9B
-FINAL_PASS=0 COORD_DEFAULT=g12 bash run.sh search    # All six tasks, Gemma 4 12B
-FINAL_PASS=0 SEARCH_TASKS="hiddenbench matching" bash run.sh search
-FINAL_PASS=0 SEARCH_TASKS="coloring vertex_cover" bash run.sh search
-FINAL_PASS=0 SEARCH_TASKS="calbench hanabi" bash run.sh search
-FINAL_PASS=0 bash run.sh zero-shot
+bash run.sh search                      # All six tasks, Qwen 9B
+COORD_DEFAULT=g12 bash run.sh search    # All six tasks, Gemma 4 12B
+SEARCH_TASKS="hiddenbench matching" bash run.sh search
+SEARCH_TASKS="coloring vertex_cover" bash run.sh search
+SEARCH_TASKS="calbench hanabi" bash run.sh search
+bash run.sh zero-shot
 ```
 
-Set `COORD_DEFAULT` to any local key above. Override individual stages with `AGENT_MODEL`, `REFLECTOR_MODEL`, `SELECTION_MODEL`, `TRANSFER_MODEL`, `FINAL_MODEL` and their corresponding `*_PORT` settings. The first transfer target defaults to the agent. `FINAL_PASS=1` adds a second target on every selected task. With the default policy, `GAME_FINAL=1` adds it on CalBench and Hanabi. Limit concurrency with `HB_MAX_WORKERS`, `AN_WORKERS`, `CALBENCH_WORKERS` and `HANABI_WORKERS`.
+Set `COORD_DEFAULT` to any local key above. Override individual stages with `AGENT_MODEL`, `REFLECTOR_MODEL`, `SELECTION_MODEL`, `TRANSFER_MODEL`, `FINAL_MODEL` and their corresponding `*_PORT` settings. The first transfer target defaults to the agent. `FINAL_PASS=1` adds a second target, by default the paid Luna API, on every selected task. Limit concurrency with `HB_MAX_WORKERS`, `AN_WORKERS`, `CALBENCH_WORKERS` and `HANABI_WORKERS`.
 
 Search uses 15 attempts, two repeats per search instance and strict improvement on the full search split. The best three candidates compete against a blank skill on dev with four repeats. Only a positive dev gain advances to testing. Zero-shot uses three search examples, no trajectories and no dev selection. Hanabi examples show the starting player's view. Both methods test the frozen skill and blank control with three repeats per held-out instance.
 
@@ -101,12 +97,16 @@ CalBench scores partial schedules by the fraction scheduled. A full schedule ear
 
 | Launcher | Method | Model | Deploy first |
 | --- | --- | --- | --- |
-| `run_gpt120_search.sh` | Search | GPT-OSS 120B | `bash deploy.sh oss120 0,1` |
-| `run_gpt120_skillopt.sh` | SkillOPT-Scaled | GPT-OSS 120B | `bash deploy.sh oss120 0,1` |
-| `run_g31_search.sh` | Search | Gemma 4 31B | `bash deploy.sh g31 0,1` |
-| `run_g31_skillopt.sh` | SkillOPT-Scaled | Gemma 4 31B | `bash deploy.sh g31 0,1` |
+| `run_gpt120_search.sh` | Search | GPT-OSS 120B | `bash deploy.sh oss120 0,1,2,3` |
+| `run_gpt120_skillopt.sh` | SkillOPT-Scaled | GPT-OSS 120B | `bash deploy.sh oss120 0,1,2,3` |
+| `run_g31_search.sh` | Search | Gemma 4 31B | `bash deploy.sh g31 0,1,2,3` |
+| `run_g31_skillopt.sh` | SkillOPT-Scaled | Gemma 4 31B | `bash deploy.sh g31 0,1,2,3` |
+| `run_gpt120_both.sh` | Search, then SkillOPT-Scaled | GPT-OSS 120B | `bash deploy.sh oss120 0,1,2,3` |
+| `run_g31_both.sh` | Search, then SkillOPT-Scaled | Gemma 4 31B | `bash deploy.sh g31 0,1,2,3` |
 
-Gemma 4 31B has 62 GB of weights. On 48 GB cards, set `TP_SIZE=2` when deploying it.
+The `both` launchers start SkillOPT once every search task has ended, even if one of them failed. All events go to one history file, e.g. `run_g31_both_history.log`, and its completion line appears only when both methods have succeeded.
+
+The deployments assume four 80 GB H100s per model, which serve two copies with two GPUs each. To serve both models on one machine, give them different GPUs, e.g. `0,1,2,3` and `4,5,6,7`.
 
 ## SkillOPT-Scaled
 
@@ -116,11 +116,23 @@ COORD_DEFAULT=g2 bash skillopt.sh                    # All six tasks, Gemma 4 E2
 SKILLOPT_TASKS="calbench hanabi" bash skillopt.sh    # A subset
 ```
 
-HiddenBench and matching include a paid Luna pass. `MATCHING_FINAL=0` skips it for matching and `FINAL_PASS=0` skips both.
+`FINAL_PASS=1` adds a paid Luna test on HiddenBench and matching. `MATCHING_FINAL=0` then leaves out matching.
 
-SkillOPT writes the completion marker only after the final report validates all selected tasks and enabled transfers. Check `logs/report.log` in the run directory if validation fails. To rebuild a local-only report while ignoring any saved Luna results, use `FINAL_PASS=0 COORD_DEFAULT=oss120 bash skillopt.sh --report` with the appropriate model key.
+SkillOPT writes the completion marker only after the final report validates all selected tasks and enabled transfers. Check `logs/report.log` in the run directory if validation fails. To rebuild the report, use `COORD_DEFAULT=oss120 bash skillopt.sh --report` with the appropriate model key. Add `FINAL_PASS=1` to include saved Luna results.
 
 SkillOPT uses four epochs of two updates, its own document format and dev gate. It retains the original AgentsNet parser and selects on all-five success for CalBench. The game report also includes the gated score. Search and zero-shot use stable-v1 parsing on AgentsNet. Account for this difference when comparing methods.
+
+## Testing a skill on another model
+
+Write the skill in a Markdown file, deploy the target model and run
+
+```bash
+python3 transfer.py --skill my_skill.md --family gpt --model 120b --task hiddenbench
+```
+
+Families and models are those in the table under "Checking a deployed model", plus `--family luna --model luna`, which is paid. Tasks are `hiddenbench`, `matching`, `coloring`, `vertex_cover`, `calbench` and `hanabi`. `--port` sets another serving port.
+
+The file's text is added unchanged to every agent's prompt. The script plays all held-out test instances three times without and with the skill, then prints both scores and the change with 95% intervals. Results go to `outputs/transfer/<task>/<model>_<port>/<skill>_<hash>.json`. Later skills on the same model and task reuse the no-skill episodes. Rerun the same command to resume.
 
 ## Results
 

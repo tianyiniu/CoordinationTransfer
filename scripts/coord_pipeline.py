@@ -214,7 +214,7 @@ def games(stage, task, folder, models):
     else:
         import scaffolds
 
-        engine = (scaffolds, runner.parse_details, runner.rl_env)
+        engine = (scaffolds, runner.parse_details, runner.engine)
     config = source(gs, gr, gr.traces, runner, *engine)
     if task == "calbench":
         banks = ROOT / "external/calbench/tasks/label_banks"
