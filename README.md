@@ -15,7 +15,7 @@ bash run.sh zero-shot --check
 bash skillopt.sh --check
 ```
 
-`setup.sh` installs the pinned packages in `requirements.txt`, which may replace versions already in the environment. The checks validate the data, splits and settings without a model server or API key.
+`setup.sh` installs the packages in `requirements.txt`. It sets minimum versions only, so newer ones already in the environment are kept. The checks validate the data, splits and settings without a model server or API key.
 
 No script calls Luna by default. For the optional Luna tests, put `OPENAI_API_KEY=...` in `.env` in this directory. Git ignores that file.
 
@@ -93,7 +93,7 @@ CalBench scores partial schedules by the fraction scheduled. A full schedule ear
 
 ### Launchers
 
-`launchers/` has ready-made runs of all six tasks for the larger models. They make no Luna calls. `--check` validates the setup offline.
+`launchers/` has ready-made runs of all six tasks for three models. They make no Luna calls. `--check` validates the setup offline.
 
 | Launcher | Method | Model | Deploy first |
 | --- | --- | --- | --- |
@@ -101,12 +101,13 @@ CalBench scores partial schedules by the fraction scheduled. A full schedule ear
 | `run_gpt120_skillopt.sh` | SkillOPT-Scaled | GPT-OSS 120B | `bash deploy.sh oss120 0,1,2,3` |
 | `run_g31_search.sh` | Search | Gemma 4 31B | `bash deploy.sh g31 0,1,2,3` |
 | `run_g31_skillopt.sh` | SkillOPT-Scaled | Gemma 4 31B | `bash deploy.sh g31 0,1,2,3` |
+| `run_g12_skillopt.sh` | SkillOPT-Scaled | Gemma 4 12B | `bash deploy.sh g12 0` |
 | `run_gpt120_both.sh` | Search, then SkillOPT-Scaled | GPT-OSS 120B | `bash deploy.sh oss120 0,1,2,3` |
 | `run_g31_both.sh` | Search, then SkillOPT-Scaled | Gemma 4 31B | `bash deploy.sh g31 0,1,2,3` |
 
 The `both` launchers start SkillOPT once every search task has ended, even if one of them failed. All events go to one history file, e.g. `run_g31_both_history.log`, and its completion line appears only when both methods have succeeded.
 
-The deployments assume four 80 GB H100s per model, which serve two copies with two GPUs each. To serve both models on one machine, give them different GPUs, e.g. `0,1,2,3` and `4,5,6,7`.
+GPT-OSS 120B and Gemma 4 31B assume four 80 GB H100s each, which serve two copies with two GPUs each. Gemma 4 12B needs one GPU per copy, so `bash deploy.sh g12 0,1` serves two copies. Give models on the same machine different GPUs. On two 48 GB cards, start the 12B launcher with `HB_MAX_WORKERS=32 AN_WORKERS=4 CALBENCH_WORKERS=16 HANABI_WORKERS=32`.
 
 ## SkillOPT-Scaled
 
@@ -121,6 +122,26 @@ SKILLOPT_TASKS="calbench hanabi" bash skillopt.sh    # A subset
 SkillOPT writes the completion marker only after the final report validates all selected tasks and enabled transfers. Check `logs/report.log` in the run directory if validation fails. To rebuild the report, use `COORD_DEFAULT=oss120 bash skillopt.sh --report` with the appropriate model key. Add `FINAL_PASS=1` to include saved Luna results.
 
 SkillOPT uses four epochs of two updates, its own document format and dev gate. It retains the original AgentsNet parser and selects on all-five success for CalBench. The game report also includes the gated score. Search and zero-shot use stable-v1 parsing on AgentsNet. Account for this difference when comparing methods.
+
+## Baselines
+
+Deploy the model, then pass its ID to `baselines.sh`:
+
+```bash
+bash deploy.sh g12 0
+bash baselines.sh g12
+```
+
+This plays the held-out test set of all six tasks three times under each baseline. Every text goes where a learned skill would. There are no Luna calls.
+
+| Baseline | Text given to every agent |
+| --- | --- |
+| No skill | None |
+| Generic advice | One or two sentences on being cooperative, communicating clearly and reasoning carefully |
+| Format note | A reminder of the answer format the task already asks for |
+| Zero-shot skill | Rules the same model writes from three search examples, without seeing any episode |
+
+The texts are in `scripts/baselines.py`. Tasks start as in `run.sh`. Results go to `outputs/baselines/<model>/<task>/test.json`, with a table in `outputs/baselines/<model>/RESULTS.md`. Rerun the same command to resume.
 
 ## Testing a skill on another model
 

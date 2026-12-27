@@ -27,7 +27,7 @@ FAMILIES = {**FAMILIES, "luna": {"luna": "luna"}}
 OUT = ROOT / "outputs/transfer"
 
 
-def hiddenbench(model, folder, skill):
+def hiddenbench(model, folder, *skills):
     sys.path.insert(0, str(ROOT / "scripts/hiddenbench"))
     import hb
     import hb_pipeline as hp
@@ -41,12 +41,12 @@ def hiddenbench(model, folder, skill):
 
     hb.RUNS, hb.episode = folder / "runs", episode
     keys = hp.keys(hp.splits()["test"], hp.TEST_REPS)
-    for text in ("", skill):
+    for text in ("", *skills):
         hp.check_budget(hp.HARD_CAP)
         yield {"vote accuracy": hp.per_task(hb.run_batch(model.key, "hidden", hp.ROUNDS, text, keys, model=model))}
 
 
-def agentsnet(task, model, folder, skill):
+def agentsnet(task, model, folder, *skills):
     import agentsnet_iterative as an
 
     exp = an.Experiment(task, int(os.getenv("AN_WORKERS", "16")), agent=model, folder=folder, stable_io=True)
@@ -57,18 +57,18 @@ def agentsnet(task, model, folder, skill):
         exp.limit = asyncio.Semaphore(exp.workers)
         return await exp.evaluate(rules, keys, 3)
 
-    for rules in ([], skill):
+    for rules in ([], *skills):
         solved, episodes = asyncio.run(play(rules))
         yield {"solve rate": solved, "node accuracy": an.partial_by_key(keys, 3, episodes)}
 
 
-def games(task, model, folder, skill):
+def games(task, model, folder, *skills):
     import game_rollouts as gr
     import game_search as gs
 
     runner, data = gr.load(task)
     rollouts = gr.Rollouts(task, runner, data, folder, model)
-    for text in ("", skill):
+    for text in ("", *skills):
         rows = rollouts.evaluate(text, "test", list(data["test"]))
         yield {metric: gs.by_task(rows, metric) for metric in gs.METRICS[task]}
 

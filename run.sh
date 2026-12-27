@@ -10,7 +10,8 @@ cd "$(dirname "$0")"
 export CT_HISTORY="${CT_HISTORY:-$PWD/$(basename "$0" .sh)_history.log}"
 case ${1:-} in
     search|zero-shot) export CT_METHOD=$1; shift ;;
-    *) echo "Usage: bash run.sh {search|zero-shot} [--check]" >&2; exit 2 ;;
+    baselines) export CT_METHOD=$1 FINAL_PASS=0; shift ;;  # usually through baselines.sh
+    *) echo "Usage: bash run.sh {search|zero-shot|baselines} [--check]" >&2; exit 2 ;;
 esac
 export COORD_DEFAULT="${COORD_DEFAULT:-q9}"
 export SEARCH_OUT="${SEARCH_OUT:-outputs/$CT_METHOD/$COORD_DEFAULT}"
@@ -41,7 +42,9 @@ for task in "${tasks[@]}"; do
 done
 if [[ $FINAL_PASS == 1 ]]; then final_args=(--with-final); fi
 driver() {
-    python3 -Bu scripts/coord_pipeline.py "$1" "$2"
+    local script=coord_pipeline
+    if [[ $CT_METHOD == baselines ]]; then script=baselines; fi
+    python3 -Bu "scripts/$script.py" "$1" "$2"
 }
 python3 -B scripts/model_registry.py "$mode" "${final_args[@]}"
 for task in "${tasks[@]}"; do driver check "$task"; done
@@ -68,6 +71,7 @@ stage() {
 }
 chain() {
     local task=$1
+    if [[ $CT_METHOD == baselines ]]; then stage test "$task"; return; fi
     stage discover "$task" || return
     if [[ $CT_METHOD == search ]]; then stage select "$task" || return; fi
     stage transfer "$task" || return

@@ -1,8 +1,8 @@
 from abc import ABC
 import asyncio
 import networkx as nx
-from langchain.schema import SystemMessage, HumanMessage
-from langchain.prompts import PromptTemplate
+from langchain_core.messages import SystemMessage, HumanMessage
+from langchain_core.prompts import PromptTemplate
 import json
 import os
 from langchain.chat_models import init_chat_model
@@ -10,7 +10,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 from langchain_core.rate_limiters import InMemoryRateLimiter
 import json as _json
-from langchain.schema import messages_to_dict
+from langchain_core.messages import messages_to_dict
 import re
 import regex
 from utils import names
