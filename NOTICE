@@ -25,6 +25,10 @@ SkillOPT
 https://github.com/microsoft/SkillOpt/tree/214f607d04b0791109b97b931f39f65a07b6f5b4
 Copyright (c) 2026 Microsoft Corporation (MIT)
 
+Trace2Skill
+https://github.com/Qwen-Applications/Trace2Skill/tree/3d0b52a140f002a512930252b613c49048f7d5ac
+Apache 2.0. The analyst and merge prompts and the merge batching in scripts/trace2skill.py are adapted from this repository.
+
 These extracts omit unused interfaces, tasks and tooling. Local changes include endpoint and skill injection in AgentsNet, fixed inputs in CalBench, and a Qwen-only backend in SkillOPT.
 
 MIT License

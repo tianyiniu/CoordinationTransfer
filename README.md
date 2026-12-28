@@ -1,6 +1,6 @@
 # CoordinationTransfer
 
-Learn short coordination skills for groups of LLM agents on six tasks (HiddenBench, AgentsNet matching, coloring and vertex cover, CalBench, Hanabi), then test whether they transfer to other models. `run.sh` runs our skill search and a zero-shot baseline. `skillopt.sh` runs SkillOPT-Scaled on the same tasks and splits.
+Learn short coordination skills for groups of LLM agents on six tasks (HiddenBench, AgentsNet matching, coloring and vertex cover, CalBench, Hanabi), then test whether they transfer to other models. `run.sh` runs our skill search and a zero-shot baseline. `skillopt.sh` runs SkillOPT-Scaled and `trace2skill.sh` runs Trace2Skill on the same tasks and splits.
 
 The fixed instances and splits live in `data/`. The benchmark engines and SkillOPT trainer are local extracts under `external/`. See `NOTICE` for revisions, licenses and attribution. Run all commands from this directory.
 
@@ -122,6 +122,27 @@ SKILLOPT_TASKS="calbench hanabi" bash skillopt.sh    # A subset
 SkillOPT writes the completion marker only after the final report validates all selected tasks and enabled transfers. Check `logs/report.log` in the run directory if validation fails. To rebuild the report, use `COORD_DEFAULT=oss120 bash skillopt.sh --report` with the appropriate model key. Add `FINAL_PASS=1` to include saved Luna results.
 
 SkillOPT uses four epochs of two updates, its own document format and dev gate. It retains the original AgentsNet parser and selects on all-five success for CalBench. The game report also includes the gated score. Search and zero-shot use stable-v1 parsing on AgentsNet. Account for this difference when comparing methods.
+
+## Trace2Skill
+
+Deploy the model, then pass its ID to `trace2skill.sh`:
+
+```bash
+bash deploy.sh g12 0
+bash trace2skill.sh g12            # add --check to validate the setup offline
+```
+
+[Trace2Skill](https://github.com/Qwen-Applications/Trace2Skill) learns from one fixed set of games instead of testing edits one at a time. The team's own model does every step, and there are no Luna calls.
+
+1. Play each search instance twice without a skill. No existing logs are needed.
+2. One analyst call per game proposes up to three additions, or none. Analysts of failed games look for the cause, analysts of successful games for what worked. In Hanabi, games above the median score count as successes.
+3. Merge calls combine all proposals into one document of at most 1000 words.
+4. Repeat steps 2 and 3 with seeds 0, 1 and 2. Play each document once on every dev instance and keep the best one, by the metric shown in the results table.
+5. Play the held-out test set three times without and with that document.
+
+The dev games compare only the three documents with each other, not with no skill. If no document could be written or evaluated, the results table shows the no-skill score marked as a fallback, with the reason. If the model server goes down, the task stops with an error instead.
+
+Tasks start as in `run.sh`. Results go to `outputs/trace2skill/<model>/<task>/`, with the document in `skill.md`, dev scores in `selection.json` and test scores in `test.json`. The table is `outputs/trace2skill/<model>/RESULTS.md`. Rerun the same command to resume. Failed generations are retried and finished tasks are left as they are.
 
 ## Baselines
 

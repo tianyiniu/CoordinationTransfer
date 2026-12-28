@@ -136,7 +136,8 @@ def apply_effort(models):
                 kw.setdefault('reasoning_effort', effort['reflector' if think else 'agent'])
             result = create(self, *args, **kw)
             if effort and think and hasattr(result, 'choices') and not has_object(result.choices[0].message.content):
-                prompt = json.dumps(kw['messages'])
+                # Independent seeded generations of the same prompt get separate follow-ups.
+                prompt = (kw.get('seed'), json.dumps(kw['messages']))
                 if prompt not in followed:
                     followed.add(prompt)
                     return follow_up(create, self, kw, result, effort['follow_up'])
