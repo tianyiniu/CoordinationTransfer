@@ -176,6 +176,30 @@ Families and models are those in the table under "Checking a deployed model", pl
 
 The file's text is added unchanged to every agent's prompt. The script plays all held-out test instances three times without and with the skill, then prints both scores and the change with 95% intervals. Results go to `outputs/transfer/<task>/<model>_<port>/<skill>_<hash>.json`. Later skills on the same model and task reuse the no-skill episodes. Rerun the same command to resume.
 
+## Transfer experiments
+
+`final_skills/` holds one skill per source model, method and task, in `{model_id}/{method}/{model_id}_{method}_{task}.md`. Its [README](final_skills/README.md) lists the available skills and the run each came from. To add one, save the file under that name.
+
+| Part | Values |
+| --- | --- |
+| Model | `q4`, `q9`, `q27`, `g2`, `g12`, `g31`, `oss20`, `oss120` |
+| Method | `GeCos`, `SkillOPT`, `Trace2Skill` |
+| Task | `hb` (HiddenBench), `an-c`, `an-m`, `an-v` (AgentsNet coloring, matching, vertex cover), `cb` (CalBench), `hi` (Hanabi) |
+
+Deploy the target model, then run every transfer to it for one method:
+
+```bash
+python3 transfer_bundle.py --target q9 --method GeCos --list     # print the cells without running them
+python3 transfer_bundle.py --target q9 --method GeCos
+python3 transfer_bundle.py --target q9 --method GeCos --exclude "(q4, hb)" "(g12, cb)"
+```
+
+The sources are the other models of the target's family and weight class (light: `g2`, `q4`; middle: `q9`, `g12`, `oss20`; heavy: `q27`, `g31`, `oss120`). `--exclude` leaves out single cells, given as source model and task. Cells whose skill is not in the library yet are listed and skipped. The cells of one task run one after another within the concurrency limits of `baselines.sh`, and tasks start as in `run.sh`. Run one bundle at a time per target.
+
+`transfer_exps.py` runs a smaller selection, such as `python3 transfer_exps.py --target q9 --source g12 --method GeCos --task hb an-c`. Both play the held-out test set three times per skill. The no-skill games are played once per target, or copied from `outputs/baselines/` or `outputs/trace2skill/` if that model already has them there.
+
+Results go to `outputs/transfer_exps/<target>/<skill>_<port>_<hash>.json`. The hash uses the first 16 hexadecimal characters of the skill text's SHA-256 digest. Each bundle checks the saved model, port, skill text and bundle ID against its launch plan. Missing, stale or invalid results are marked `FAILED` and prevent a six-task average for that source. Rerun the same command to reuse completed episodes and regenerate the summaries.
+
 ## Results
 
 Search and zero-shot write to `outputs/<method>/<source>/<task>/`. Read `test.json` and, when enabled, `final/test.json`. Rerun the same command to resume. Use a fresh `SEARCH_OUT` for a new configuration. SkillOPT writes to `outputs/skillopt_scaled_<model>/` with `RESULTS.md` and per-task scores. Use `SKILLOPT_OUT` to change the suite directory. No previous runs are bundled. Sampling is not seeded, so scores vary between runs.

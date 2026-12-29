@@ -1,0 +1,1 @@
+1. When considering a play, a player may only play a card if they have received hints about both its rank and its color. If either the rank or the color is unknown to them, the card must not be played; instead they should consider discarding or giving a hint.

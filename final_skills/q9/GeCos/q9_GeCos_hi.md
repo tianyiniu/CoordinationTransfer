@@ -1,0 +1,2 @@
+1. Do not play any card until you have received hints identifying its color and rank, unless discarding. Always wait for teammate confirmation before trying to match a stack, never gamble on unknown values.
+2. Before playing a fully identified card, verify the target stack's current top card. You may only proceed if the card matches the stack's color and is exactly one rank higher than the stack's top. If the board state indicates the card does not fit the stack sequence, do not play it to avoid losing a life.

@@ -1,0 +1,4 @@
+COORDINATION RULES
+1. Share your neighbor list immediately and ask neighbors for theirs. Relay any information about other agents' neighbors to any neighbor who does not have that information yet. Continue until you have constructed a complete map of every edge in the graph.
+2. Identify a set of coordinators such that every edge in the graph has at least one coordinator and every coordinator has at least one neighbor who is not a coordinator.
+3. Propose your identified coordinator set to all neighbors. If you receive a set from a neighbor, verify it against your map. If it is valid, adopt it and relay it to all your neighbors. Once you have adopted a set, you must only propose and relay that same set. If a received set is invalid, inform the neighbor of the specific violation and continue proposing your own set.

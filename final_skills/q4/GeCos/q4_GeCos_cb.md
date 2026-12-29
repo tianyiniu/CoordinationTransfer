@@ -1,0 +1,1 @@
+1. An agent must verify the target slot is empty on their own calendar view before submitting a schedule action for the meeting. If any item is detected as occupied, the agent must submit a reschedule action for that conflicting item in the same batch or select an alternative slot.

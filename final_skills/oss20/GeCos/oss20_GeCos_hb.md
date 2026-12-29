@@ -1,0 +1,3 @@
+DISCUSSION RULES (follow them in this discussion):
+1. Each agent, on its turn, must disclose at least one private datum that has not yet been referenced in the discussion and brief the group on why that datum matters for the decision. All agents must then discuss how that datum influences the relative merits of the options before moving on.
+2. After each private datum is shared, every agent must explicitly point out at least one alternative option that still seems viable, explain why it remains plausible, and show how the new data changes that alternative’s standing relative to the current leading option.
