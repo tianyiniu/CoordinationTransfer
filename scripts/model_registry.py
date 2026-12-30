@@ -113,8 +113,8 @@ def follow_up(create, client, kw, first, effort):
     return second
 
 
-def apply_effort(models):
-    """Add reasoning_effort to this process's requests, and one follow-up per reflector prompt that yields no edit.
+def apply_effort(models, *, json_follow_up=True):
+    """Set reasoning effort and optionally retry missing JSON edits. GEPA expects fenced prose.
     Does nothing unless a planned model is listed in EFFORT."""
     if not any(m.name in EFFORT for m in models):
         return
@@ -135,7 +135,7 @@ def apply_effort(models):
                     raise ValueError(f"A {kw['model']} request does not set enable_thinking, so its effort is unknown")
                 kw.setdefault('reasoning_effort', effort['reflector' if think else 'agent'])
             result = create(self, *args, **kw)
-            if effort and think and hasattr(result, 'choices') and not has_object(result.choices[0].message.content):
+            if json_follow_up and effort and think and hasattr(result, 'choices') and not has_object(result.choices[0].message.content):
                 # Independent seeded generations of the same prompt get separate follow-ups.
                 prompt = (kw.get('seed'), json.dumps(kw['messages']))
                 if prompt not in followed:

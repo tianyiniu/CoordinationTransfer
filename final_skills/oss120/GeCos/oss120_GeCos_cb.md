@@ -1,0 +1,6 @@
+1. When you propose a meeting time, choose a slot that is currently free on your calendar or becomes free after moving only your own non‑meeting items; include any errand moves you will perform in your action batch.
+2. Upon receiving a slot proposal you can occupy (after any declared moves), reply with "agree slot X" and do not schedule yet; wait for agreement from all other participants.
+3. After you have seen an "agree slot X" message from every participant in the current round (including your own acceptance), submit a schedule action placing the meeting at slot X and any errand moves, then send no further messages this round.
+4. If you cannot occupy a proposed slot because a meeting blocks it or you cannot move the needed errand, reply with "cannot slot X, propose Y" where Y is a slot satisfying Rule 1.
+5. Do not propose a new slot after you have already sent an "agree" for a different slot unless you have received a "cannot" for that slot from another participant.
+6. When a needed slot contains a previously scheduled meeting, you may claim to free it only if you were a participant of that meeting and have already obtained agreement from all its participants to move it; otherwise treat the slot as blocked.

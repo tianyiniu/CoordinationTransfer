@@ -28,7 +28,7 @@ import transfer  # sets the request environment, so it comes before the task cod
 ROOT = Path(__file__).resolve().parent
 LIBRARY = ROOT / "final_skills"
 OUT = ROOT / "outputs/transfer_exps"
-METHODS = ("GeCos", "SkillOPT", "Trace2Skill")
+METHODS = ("GeCos", "SkillOPT", "Trace2Skill", "GEPA")
 TASKS = {
     "hb": "hiddenbench",
     "an-c": "coloring",
@@ -168,7 +168,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--target", required=True, choices=MODELS, help="model that receives the skills")
     parser.add_argument("--source", nargs="+", choices=MODELS, help="models that learned the skills")
-    parser.add_argument("--method", nargs="+", choices=METHODS, default=METHODS, help="default: all three")
+    parser.add_argument("--method", nargs="+", choices=METHODS, default=METHODS, help="default: all methods")
     parser.add_argument("--task", nargs="+", choices=TASKS, default=list(TASKS), help="default: all six")
     parser.add_argument("--port", type=int, help="serving port, if not the default in scripts/model_registry.py")
     parser.add_argument("--list", action="store_true", help="only show which skills are ready")

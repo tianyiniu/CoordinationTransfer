@@ -1,0 +1,14 @@
+## Local Constraint Verification
+- Before emitting the final answer, an agent locally checks two constraints on the computed assignment: (1) each incident edge has at least one endpoint labelled "Yes"; (2) every node labelled "Yes" has at least one incident neighbour labelled "No". If either constraint fails—e.g., because the topology view is incomplete—the agent falls back to a simple deterministic identifier rule: answer "Yes" if its identifier is lexicographically larger than at least one neighbour; otherwise answer "No". After applying the fallback, the agent re‑checks the constraints. This safeguard ensures a valid solution even in the rare case of missing topology data.
+
+## Graph Discovery Phase
+- During the first communication rounds (up to round 5) each agent repeatedly broadcasts its own immediate‑neighbor list to all of its neighbors. Upon receiving a neighbor list, the agent forwards it unchanged to all of its neighbors, tagging the list with the originating agent’s identifier. This flooding continues each round until either a round produces no previously unseen identifiers or the round limit is reached. If after the limit some identifiers are still missing, the agent explicitly requests the missing lists from the corresponding neighbors. At the end of this phase every agent possesses a complete adjacency map of the entire connected component.
+
+## Final Answer Broadcast and Formatting
+- In the last allowed round (round 5) each agent broadcasts its final decision to all neighbours. The final message must consist of exactly the single token "Yes" or "No" (case‑insensitive) and no other characters, words, or punctuation. Agents may repeat the token for acknowledgment but must never attach explanations or extra formatting. After sending the correctly formatted token the agent terminates; no further communication is performed.
+
+## Deterministic Maximal Independent Set (MIS) Computation
+- When the full graph is known, every agent independently builds a total order of all agent identifiers (e.g., lexical order of names). Scanning this ordered list, the agent constructs a maximal independent set (MIS): start with an empty set; for each identifier in order, add it to the MIS if none of its already‑selected MIS neighbours are adjacent, otherwise skip it. Because all agents see the same graph and use the same order, they all obtain the identical MIS.
+
+## Coordinator Assignment Rule
+- Each agent sets its final status based on the MIS: if its identifier belongs to the MIS, answer "No" (non‑coordinator); otherwise answer "Yes" (coordinator). The complement of an MIS is a vertex cover, guaranteeing that (a) every edge has at least one endpoint marked "Yes" and (b) every "Yes" node has at least one adjacent "No" node (a neighbour from the MIS).

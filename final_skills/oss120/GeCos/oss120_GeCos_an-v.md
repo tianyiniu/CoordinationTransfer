@@ -1,0 +1,2 @@
+COORDINATION RULES
+1. Before sending a Yes (coordinator) answer, an agent must have received an explicit No answer from at least one direct neighbor in a previous round. If after three rounds of messages the agent has not received any neighbor’s No, it must answer No and broadcast that No to all its neighbors.

@@ -1,0 +1,2 @@
+COORDINATION RULES
+1. When multiple neighbors claim the same group, resolve the conflict using alphabetical order of names. The agent whose name comes first alphabetically has priority to keep that group. Agents whose names come later alphabetically must concede and choose a different, higher-numbered group.

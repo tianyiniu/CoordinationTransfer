@@ -10,8 +10,8 @@ cd "$(dirname "$0")"
 export CT_HISTORY="${CT_HISTORY:-$PWD/$(basename "$0" .sh)_history.log}"
 case ${1:-} in
     search|zero-shot) export CT_METHOD=$1; shift ;;
-    baselines|trace2skill) export CT_METHOD=$1 FINAL_PASS=0; shift ;;  # usually through baselines.sh and trace2skill.sh
-    *) echo "Usage: bash run.sh {search|zero-shot|baselines|trace2skill} [--check]" >&2; exit 2 ;;
+    baselines|trace2skill|gepa) export CT_METHOD=$1 FINAL_PASS=0; shift ;;  # usually through baselines.sh, trace2skill.sh and gepa.sh
+    *) echo "Usage: bash run.sh {search|zero-shot|baselines|trace2skill|gepa} [--check]" >&2; exit 2 ;;
 esac
 export COORD_DEFAULT="${COORD_DEFAULT:-q9}"
 export SEARCH_OUT="${SEARCH_OUT:-outputs/$CT_METHOD/$COORD_DEFAULT}"
@@ -43,7 +43,7 @@ done
 if [[ $FINAL_PASS == 1 ]]; then final_args=(--with-final); fi
 driver() {
     local script=coord_pipeline
-    case $CT_METHOD in baselines|trace2skill) script=$CT_METHOD ;; esac
+    case $CT_METHOD in baselines|trace2skill|gepa) script=$CT_METHOD ;; esac
     python3 -Bu "scripts/$script.py" "$1" "$2"
 }
 python3 -B scripts/model_registry.py "$mode" "${final_args[@]}"
@@ -71,7 +71,7 @@ stage() {
 }
 chain() {
     local task=$1
-    case $CT_METHOD in baselines|trace2skill) stage test "$task"; return ;; esac
+    case $CT_METHOD in baselines|trace2skill|gepa) stage test "$task"; return ;; esac
     stage discover "$task" || return
     if [[ $CT_METHOD == search ]]; then stage select "$task" || return; fi
     stage transfer "$task" || return

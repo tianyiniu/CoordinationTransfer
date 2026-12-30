@@ -1,0 +1,1 @@
+1. Only give a hint if, after revealing the hinted attribute, the recipient will have at least one card whose color and rank are both known and playable, and that card was not fully known to the recipient before the hint.

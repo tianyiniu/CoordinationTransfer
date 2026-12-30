@@ -1,0 +1,5 @@
+1. Before proposing or agreeing to a slot, verify it is not occupied by any previously scheduled meeting on your calendar to prevent double-booking.
+2. In your first message of each meeting round, list all completely free slots and all reschedulable slots, categorizing reschedulable slots as either low-cost or high-cost to help the group find the most efficient solution.
+3. Always specify whether a slot is strictly blocked or reschedulable when informing others of your unavailability to help the group minimize total costs.
+4. If you need to move a previously scheduled meeting, obtain consent from all its original participants via direct messages before proposing the change in the group chat.
+5. Before finalizing a slot, the proposing agent must list all slots available to all participants and the cost category reported for each person, then select the slot that minimizes the total number of high-cost, then medium-cost, then low-cost moves.

@@ -3,7 +3,7 @@
 One file per source model, method and task: `{model_id}/{method}/{model_id}_{method}_{task}.md`. `transfer_exps.py` gives the text to every agent exactly as written, so keep notes out of the skill files.
 
 - Models: `q4`, `q9`, `q27`, `g2`, `g12`, `g31`, `oss20`, `oss120`
-- Methods: `GeCos`, `SkillOPT`, `Trace2Skill`
+- Methods: `GeCos`, `SkillOPT`, `Trace2Skill`, `GEPA`
 - Tasks: `hb` (hiddenbench), `an-c` (coloring), `an-m` (matching), `an-v` (vertex_cover), `cb` (calbench), `hi` (hanabi)
 
 Status of each skill:
@@ -12,7 +12,9 @@ Status of each skill:
 - **best on dev**: the method chose no skill, because none beat no skill on dev. This is the highest-scoring one.
 - **best on search**: every edit was rejected before dev. This is the one that scored highest on the full search set.
 
-54 of 144 skills are available.
+GEPA skills use the same naming convention, for example `g12/GEPA/g12_GEPA_hb.md`. Run `bash gepa.sh g12 --export` to copy completed skills (`bash scripts/run_gepa.sh g12 --export` in the parent research workspace). When the empty skill wins, export uses the highest-scoring nonempty dev candidate if one exists. It skips failed or stale runs and preserves existing files with different text.
+
+109 of 192 possible skills are available. The table below covers the first 54. The other 55 (from `g12`, `g31`, `oss120`, and Trace2Skill on `g2` and `oss20`) were learned on the other platform, and their status is not listed here.
 
 | Skill | Status | Source run |
 | --- | --- | --- |

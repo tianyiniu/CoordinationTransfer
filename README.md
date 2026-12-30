@@ -1,8 +1,8 @@
 # CoordinationTransfer
 
-Learn short coordination skills for groups of LLM agents on six tasks (HiddenBench, AgentsNet matching, coloring and vertex cover, CalBench, Hanabi), then test whether they transfer to other models. `run.sh` runs our skill search and a zero-shot baseline. `skillopt.sh` runs SkillOPT-Scaled and `trace2skill.sh` runs Trace2Skill on the same tasks and splits.
+Learn short coordination skills for groups of LLM agents on six tasks (HiddenBench, AgentsNet matching, coloring and vertex cover, CalBench, Hanabi), then test whether they transfer to other models. `run.sh` runs our skill search and a zero-shot baseline. `skillopt.sh` runs SkillOPT-Scaled, `trace2skill.sh` runs Trace2Skill and `gepa.sh` runs GEPA on the same tasks and splits.
 
-The fixed instances and splits live in `data/`. The benchmark engines and SkillOPT trainer are local extracts under `external/`. See `NOTICE` for revisions, licenses and attribution. Run all commands from this directory.
+The fixed instances and splits live in `data/`. The benchmark engines, the SkillOPT trainer and the GEPA engine are local extracts under `external/`. See `NOTICE` for revisions, licenses and attribution. Run all commands from this directory.
 
 ## Setup
 
@@ -144,6 +144,28 @@ The dev games compare only the three documents with each other, not with no skil
 
 Tasks start as in `run.sh`. Results go to `outputs/trace2skill/<model>/<task>/`, with the document in `skill.md`, dev scores in `selection.json` and test scores in `test.json`. The table is `outputs/trace2skill/<model>/RESULTS.md`. Rerun the same command to resume. Failed generations are retried and finished tasks are left as they are.
 
+## GEPA
+
+Deploy the model, then pass its ID to `gepa.sh`:
+
+```bash
+bash deploy.sh g12 0
+bash gepa.sh g12             # add --check to validate the setup offline
+bash gepa.sh g12 --export    # afterwards, copy the finished skills into final_skills/
+```
+
+[GEPA](https://github.com/gepa-ai/gepa) rewrites the whole skill in each iteration. `external/gepa` holds the part of the authors' engine that a search uses, unchanged except for two shortened `__init__.py` files. `scripts/gepa.py` connects it to the tasks. The team's own model writes the skills, and there are no Luna calls.
+
+1. Play every dev instance twice without a skill.
+2. Pick a parent skill that is best on at least one dev instance, and play it twice on three search instances.
+3. Show the model the worse game of each instance with its feedback, let it write a new skill, and play that on the same three instances.
+4. If the score improved, play the new skill on the whole dev set and keep it as a possible parent. Repeat until about 400 games have been requested, which includes repeated and reused ones.
+5. Play the held-out test set three times without and with the best skill on dev. If that is the empty skill, the results table shows the no-skill score with an asterisk.
+
+Our prompt adds the task setting and asks for general behavior without instance-specific facts, whereas the authors' default asks for all domain-specific facts. No-skill games already played by `run.sh search`, `baselines.sh` or `trace2skill.sh` with this model are reused.
+
+Tasks start as in `run.sh`. Results go to `outputs/gepa/<model>/<task>/`, with the skill in `skill.md`, every kept skill in `selection.json`, the cost of each attempt in `compute.jsonl` and test scores in `test.json`. The table is `outputs/gepa/<model>/RESULTS.md`, where `RETRY` marks a task that stopped on a model failure. Rerun the same command to resume. A change to the data, prompts, model or port starts a new search, but a change to the code does not. If a code change affects the games, delete the task's folder first.
+
 ## Baselines
 
 Deploy the model, then pass its ID to `baselines.sh`:
@@ -183,7 +205,7 @@ The file's text is added unchanged to every agent's prompt. The script plays all
 | Part | Values |
 | --- | --- |
 | Model | `q4`, `q9`, `q27`, `g2`, `g12`, `g31`, `oss20`, `oss120` |
-| Method | `GeCos`, `SkillOPT`, `Trace2Skill` |
+| Method | `GeCos`, `SkillOPT`, `Trace2Skill`, `GEPA` |
 | Task | `hb` (HiddenBench), `an-c`, `an-m`, `an-v` (AgentsNet coloring, matching, vertex cover), `cb` (CalBench), `hi` (Hanabi) |
 
 Deploy the target model, then run every transfer to it for one method:
@@ -192,6 +214,7 @@ Deploy the target model, then run every transfer to it for one method:
 python3 transfer_bundle.py --target q9 --method GeCos --list     # print the cells without running them
 python3 transfer_bundle.py --target q9 --method GeCos
 python3 transfer_bundle.py --target q9 --method GeCos --exclude "(q4, hb)" "(g12, cb)"
+python3 transfer_bundle.py --target q9 --method GEPA --list
 ```
 
 The sources are the other models of the target's family and weight class (light: `g2`, `q4`; middle: `q9`, `g12`, `oss20`; heavy: `q27`, `g31`, `oss120`). `--exclude` leaves out single cells, given as source model and task. Cells whose skill is not in the library yet are listed and skipped. The cells of one task run one after another within the concurrency limits of `baselines.sh`, and tasks start as in `run.sh`. Run one bundle at a time per target.

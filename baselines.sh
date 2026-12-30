@@ -7,7 +7,7 @@
 # HB_MAX_WORKERS, AN_WORKERS, CALBENCH_WORKERS and HANABI_WORKERS replace the concurrency set below.
 set -euo pipefail
 cd "$(dirname "$0")"
-method=${METHOD:-baselines}  # trace2skill.sh sets trace2skill, which uses the same schedule
+method=${METHOD:-baselines}  # trace2skill.sh and gepa.sh set theirs, which use the same schedule
 [[ $# -ge 1 && $# -le 2 && $1 != -* && ${2:---check} == --check ]] || { echo "Usage: bash $method.sh MODEL [--check]" >&2; exit 2; }
 check=("${@:2}")
 unset {AGENT,REFLECTOR,SELECTION,TRANSFER,FINAL}_{MODEL,PORT} SEARCH_TASKS SEARCH_OUT

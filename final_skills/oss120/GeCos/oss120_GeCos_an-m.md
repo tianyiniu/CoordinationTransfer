@@ -1,0 +1,2 @@
+COORDINATION RULES
+1. Whenever an agent is still unmatched, it keeps its neighbors sorted alphabetically. In each delivery it sends PROPOSE <neighbor> to the first neighbor it has not yet proposed to. Upon receiving proposals in that delivery, it replies ACCEPT to the proposer with the smallest name and REJECT to all others, unless it has already accepted a proposal in a previous delivery, in which case it REJECTs all. After receiving an ACCEPT it records the match and never sends further proposals. After at most five deliveries an unmatched agent answers “None”.
